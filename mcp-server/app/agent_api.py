@@ -313,22 +313,17 @@ def trim_conversation_history(conversation: dict):
     # through its function-call/function-response sequence.
 
 
-def is_explicit_approval(message: str) -> bool:
 
+def is_explicit_approval(message: str) -> bool:
     import re
 
     normalized = message.lower().strip()
-
-    normalized = re.sub(r"[,.!]+", " ", normalized)
-    normalized = " ".join(normalized.split())
-        # Remove an explicitly stated order amount.
+    normalized = re.sub(r"[,.!?;]+", " ", normalized)
     normalized = re.sub(
         r"\s+for\s+(?:₹|rs\.?|inr)\s*[\d,]+(?:\.\d{1,2})?$",
         "",
         normalized,
     )
-
-    # Allow a confirmation ID after an explicit approval.
     normalized = re.sub(
         r"\s+(?:confirmation\s+id|id)\s*[:#]?\s*"
         r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-"
@@ -336,31 +331,43 @@ def is_explicit_approval(message: str) -> bool:
         "",
         normalized,
     )
+    normalized = " ".join(normalized.split())
 
-    approved_phrases = {
-        "yes",
-        "yes please",
-        "yes confirm",
-        "yes place the order",
-        "yes please place the order",
-        "confirm",
-        "confirm order",
-        "confirm the order",
-        "place order",
-        "place the order",
-        "go ahead",
-        "proceed",
-        "proceed please",
-        "haan",
-        "haan ji",
-        "han",
-        "ha",
-        "kar do",
-        "order place kar do",
-        "haan order place kar do",
+    # Reject negative or uncertain responses.
+    if re.search(
+        r"\b(no|nope|not|don't|dont|never|cancel|stop|wait|"
+        r"maybe|later|nahi|mat)\b",
+        normalized,
+    ):
+        return False
+
+    # Short affirmative responses to an active preview.
+    short_approvals = {
+        "yes", "yes please", "yeah", "yep", "yup",
+        "sure", "sure please", "okay", "ok",
+        "absolutely", "definitely", "confirmed",
+        "confirm", "go ahead", "go ahead please",
+        "proceed", "proceed please", "do it",
+        "haan", "haan ji", "han", "ha",
+        "kar do", "haan kar do",
     }
 
-    return normalized in approved_phrases
+    if normalized in short_approvals:
+        return True
+
+    # Natural-language order confirmations.
+    patterns = [
+        r"\b(yes|yeah|yep|yup|sure|okay|ok|absolutely|definitely)\b.*\b(place|confirm|proceed|submit|order)\b",
+        r"\b(i want|i would like|i'd like|i approve)\b.*\b(place|confirm|proceed|submit|order)\b",
+        r"\bplease\b.*\b(place|confirm|proceed|submit|order)\b",
+        r"\b(go ahead|proceed)\b",
+        r"\b(place|confirm|submit)\b.*\b(the )?order\b",
+        r"\bhaan\b.*\b(order|place|kar do)\b",
+        r"\b(order|place)\b.*\b(kar do|karo)\b",
+    ]
+
+    return any(re.search(pattern, normalized) for pattern in patterns)
+
 
 
 def is_explicit_rejection(message: str) -> bool:
