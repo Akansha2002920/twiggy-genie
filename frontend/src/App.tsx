@@ -317,6 +317,11 @@ function logout() {
     setCartLoading(false)
   }
 }
+useEffect(() => {
+  if (authenticated && token) {
+    loadCart()
+  }
+}, [authenticated, token])
 
 async function updateCartQuantity(itemId: string, quantity: number) {
   if (!token) return
