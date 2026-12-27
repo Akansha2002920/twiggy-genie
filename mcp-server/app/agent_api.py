@@ -255,6 +255,28 @@ def get_conversation(token: str, conversation_id: str):
 
     return CONVERSATIONS[key]
 
+def restore_pending_order(token: str, conversation: dict):
+    if conversation.get("pending_order"):
+        return
+
+    token_hash = hashlib.sha256(
+        token.encode("utf-8")
+    ).hexdigest()
+
+    matching = [
+        value
+        for key, value in CONVERSATIONS.items()
+        if key.startswith(token_hash + ":")
+        and value.get("pending_order")
+    ]
+
+    if matching:
+        matching.sort(
+            key=lambda item: item["pending_order"]["expires_at"],
+            reverse=True,
+        )
+        conversation["pending_order"] = matching[0]["pending_order"]
+
 
 def trim_conversation_history(conversation: dict):
 
@@ -1053,6 +1075,8 @@ async def chat(
         token,
         conversation_id,
     )
+
+    restore_pending_order(token, conversation)
 
     message = request.message.strip()
 
