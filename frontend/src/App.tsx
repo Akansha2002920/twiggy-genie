@@ -272,9 +272,7 @@ function logout() {
         },
       ])
 
-      if (/\bcart\b|\badded\b|\border\b|\bpreview\b/i.test(message)) {
-        await loadCart()
-      }
+      await loadCart()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.')
       setMessages((previous) => [
