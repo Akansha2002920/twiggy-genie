@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import Base, engine
+from seed_data import main as seed_database
 from app.api.restaurants import router as restaurants_router
 
 # Import all models so SQLAlchemy registers their tables.
@@ -70,6 +71,7 @@ def health_check():
 
 @app.on_event("startup")
 def start_order_simulator():
+    seed_database()
     simulator_thread = threading.Thread(
         target=run_order_simulator,
         daemon=True,
@@ -78,3 +80,4 @@ def start_order_simulator():
     simulator_thread.start()
 
     print("Twiggy Genie order simulator started.")
+
