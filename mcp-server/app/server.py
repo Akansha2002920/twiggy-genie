@@ -1,5 +1,6 @@
 
 from mcp.server import MCPServer
+import os
 
 from app.tools.search_restaurants import search_restaurants
 from app.tools.get_menu import get_menu
@@ -29,5 +30,5 @@ if __name__ == "__main__":
     mcp.run(
         transport="streamable-http",
         host="0.0.0.0",
-        port=8001,
+        port=int(os.environ.get("PORT", 8001)),
     )
