@@ -299,6 +299,12 @@ def is_explicit_approval(message: str) -> bool:
 
     normalized = re.sub(r"[,.!]+", " ", normalized)
     normalized = " ".join(normalized.split())
+        # Remove an explicitly stated order amount.
+    normalized = re.sub(
+        r"\s+for\s+(?:₹|rs\.?|inr)\s*[\d,]+(?:\.\d{1,2})?$",
+        "",
+        normalized,
+    )
 
     # Allow a confirmation ID after an explicit approval.
     normalized = re.sub(
@@ -1196,7 +1202,7 @@ async def chat(
                             conversation,
                         )
 
-                    # -------------------------------------
+                                        # -------------------------------------
                     # NORMAL GEMINI AGENT TURN
                     # -------------------------------------
 
@@ -1207,15 +1213,16 @@ async def chat(
                                 status_code=503,
                                 detail="Gemini API key is not configured.",
                             )
+
                         user_preferences = await get_user_preferences(token)
 
-                    result = await run_gemini_agent(
-                        session,
-                        conversation,
-                        mcp_tools,
-                        approval_this_turn=False,
-                        user_preferences=user_preferences,
-                    ) # -------------------------------------
+                        result = await run_gemini_agent(
+                            session,
+                            conversation,
+                            mcp_tools,
+                            approval_this_turn=False,
+                            user_preferences=user_preferences,
+                        ) # -------------------------------------
                     # SAVE FINAL ASSISTANT RESPONSE ONCE
                     # -------------------------------------
 
